@@ -93,24 +93,24 @@ def main():
     cloud_data = fetch_cloud_state(today_ist_date)
     
     show_lc = 0
-    show_gfg = 0
+    show_cf = 0
     ntfy_topic = DEFAULT_TOPIC
     
     if cloud_data:
         show_lc = cloud_data.get("show_lc", 0)
-        show_gfg = cloud_data.get("show_gfg", 0)
+        show_cf = cloud_data.get("show_cf", 0)
         ntfy_topic = cloud_data.get("ntfy_topic", DEFAULT_TOPIC)
-        print(f"    - Cloud State: ShowLC={show_lc}, ShowGFG={show_gfg}")
+        print(f"    - Cloud State: ShowLC={show_lc}, ShowCF={show_cf}")
     else:
         print("    - No cloud data for today. Assuming both incomplete (0/0).")
         
     # Check if either task is unticked (0)
-    if show_lc == 0 or show_gfg == 0:
+    if show_lc == 0 or show_cf == 0:
         unticked_list = []
         if show_lc == 0:
             unticked_list.append("LeetCode")
-        if show_gfg == 0:
-            unticked_list.append("GFG")
+        if show_cf == 0:
+            unticked_list.append("Codeforces")
             
         platforms_str = " and ".join(unticked_list)
         
@@ -125,7 +125,7 @@ def main():
             print(f"[+] Sending 8:00 PM URGENT alarm for {platforms_str}...")
             send_ntfy_notification(ntfy_topic, title, message, priority="5", tags="rotating_light,alarm")
     else:
-        print("[+] Both LC and GFG are checked (1). No reminder needed!")
+        print("[+] Both LC and CF are checked (1). No reminder needed!")
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,6 @@
 """
 CP Dashboard - Cloud State Synchronizer.
-Reads live ShowLC and ShowGFG checkbox states from the active Rainmeter skin
+Reads live ShowLC and ShowCF checkbox states from the active Rainmeter skin
 and uploads them to Ntfy.sh's state bucket with 24h cache.
 """
 
@@ -51,7 +51,7 @@ def load_variables(filepath):
     if not os.path.exists(filepath):
         return vars_dict
     
-    with open(filepath, 'r', encoding='utf-8') as f:
+    with open(filepath, 'r', encoding='utf-8-sig') as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith(';') and not line.startswith('['):
@@ -65,7 +65,7 @@ def sync_to_cloud():
     config = load_variables(variables_path)
     
     show_lc = config.get("ShowLC", "1")
-    show_gfg = config.get("ShowGFG", "1")
+    show_cf = config.get("ShowCF", "1")
     ntfy_topic = config.get("NtfyTopic", "dhruv_potd_streak")
     
     today_date = datetime.now().strftime("%Y-%m-%d")
@@ -73,7 +73,7 @@ def sync_to_cloud():
     payload = {
         "date": today_date,
         "show_lc": int(show_lc),
-        "show_gfg": int(show_gfg),
+        "show_cf": int(show_cf),
         "ntfy_topic": ntfy_topic,
         "updated_at": datetime.now().isoformat()
     }
@@ -90,7 +90,7 @@ def sync_to_cloud():
     try:
         with urllib.request.urlopen(req, timeout=10) as response:
             response.read()
-            print(f"[+] Cloud State Sync OK: Date={today_date}, LC={show_lc}, GFG={show_gfg}")
+            print(f"[+] Cloud State Sync OK: Date={today_date}, LC={show_lc}, CF={show_cf}")
             return True
     except Exception as e:
         print(f"[-] Cloud sync error: {e}")

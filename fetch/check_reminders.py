@@ -1,7 +1,7 @@
 """
 CP Dashboard - Ntfy.sh Daily POTD / Streak Reminder Script.
-Checks if ShowLC or ShowGFG checkboxes are unticked (0) in variables.inc,
-and sends an instant phone push notification (8:00 PM) or an urgent loud alarm alert (10:00 PM) via Ntfy.sh.
+Checks if ShowLC or ShowCF checkboxes are unticked (0) in variables.inc,
+and sends an instant phone push notification (6:00 PM) or an urgent loud alarm alert (8:00 PM) via Ntfy.sh.
 """
 
 import sys
@@ -59,7 +59,7 @@ def load_variables(filepath):
     if not os.path.exists(filepath):
         return vars_dict
     
-    with open(filepath, 'r', encoding='utf-8') as f:
+    with open(filepath, 'r', encoding='utf-8-sig') as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith(';') and not line.startswith('['):
@@ -105,34 +105,34 @@ def main():
     config = load_variables(variables_path)
     
     show_lc = config.get("ShowLC", "1")
-    show_gfg = config.get("ShowGFG", "1")
+    show_cf = config.get("ShowCF", "1")
     ntfy_topic = config.get("NtfyTopic", "dhruv_potd_streak")
     
     print(f"[{datetime.now().isoformat()}] Reading config from: {variables_path}")
-    print(f"    - ShowLC: {show_lc}, ShowGFG: {show_gfg}")
+    print(f"    - ShowLC: {show_lc}, ShowCF: {show_cf}")
     
     # Check if either checkbox is unticked (0)
-    if show_lc == "0" or show_gfg == "0":
+    if show_lc == "0" or show_cf == "0":
         unticked_list = []
         if show_lc == "0":
             unticked_list.append("LeetCode")
-        if show_gfg == "0":
-            unticked_list.append("GFG")
+        if show_cf == "0":
+            unticked_list.append("Codeforces")
             
         platforms_str = " and ".join(unticked_list)
         
         if args.type == "whatsapp":
-            title = "POTD Streak Reminder (8:00 PM)"
+            title = "POTD Streak Reminder (6:00 PM)"
             message = f"You haven't completed your {platforms_str} problem of the day today!"
-            print(f"[+] Sending 8:00 PM Ntfy alert for {platforms_str}...")
+            print(f"[+] Sending 6:00 PM Ntfy alert for {platforms_str}...")
             send_ntfy_notification(ntfy_topic, title, message, priority="3", tags="warning,memo")
         elif args.type == "call":
-            title = "URGENT POTD STREAK ALERT (10:00 PM)"
+            title = "URGENT POTD STREAK ALERT (8:00 PM)"
             message = f"URGENT: Complete your {platforms_str} problem of the day before midnight!"
-            print(f"[+] Sending 10:00 PM Urgent Loud Alarm alert for {platforms_str}...")
+            print(f"[+] Sending 8:00 PM Urgent Loud Alarm alert for {platforms_str}...")
             send_ntfy_notification(ntfy_topic, title, message, priority="5", tags="rotating_light,alarm")
     else:
-        print("[+] Both LC and GFG daily tasks are checked (1). No reminder needed!")
+        print("[+] Both LC and CF daily tasks are checked (1). No reminder needed!")
 
 if __name__ == "__main__":
     main()

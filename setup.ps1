@@ -65,14 +65,11 @@ foreach ($line in $variablesContent) {
         $newContent += $line
     }
 }
-$newContent | Out-File -FilePath $variablesPath -Encoding utf8 -Force
+[System.IO.File]::WriteAllLines($variablesPath, $newContent, (New-Object System.Text.UTF8Encoding $false))
 
-# 4. Fetch initial contest list once
+# 4. Fetch initial contest list once directly into the skin folder
 Write-Host "[+] Executing contest fetcher to generate initial contest database..." -ForegroundColor Cyan
-python "$fetcherPath"
-
-# Copy the updated contest.json file to the skins folder
-Copy-Item -Path (Join-Path $scriptDir "rainmeter\contest.json") -Destination (Join-Path $destination "contest.json") -Force
+& $pythonPath "$fetcherPath"
 
 # 5. Tell Rainmeter to refresh and load the skin
 $rainmeterPath = "C:\Program Files\Rainmeter\Rainmeter.exe"

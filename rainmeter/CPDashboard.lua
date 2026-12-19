@@ -1,7 +1,7 @@
 -- CP Dashboard Lua Controller
 -- Handles dynamic JSON parsing, week-aligned calendar shifting, contest list formatting,
 -- time-based contest expiration, scrolling (up to 4 items visible), visual checkbox styling,
--- dual timezone-based daily resets (midnight for GFG, 5:30 AM for LC), and 100% dynamic LeetCode generation.
+-- daily resets (5:30 AM for LC & CF), and 100% dynamic LeetCode generation.
 
 local scrollOffset = 0
 
@@ -110,27 +110,23 @@ function UpdateSkin()
     local variablesPath = currentPath .. 'variables.inc'
     local today_time = os.time()
     
-    -- DUAL DAILY RESET LOGIC
-    -- 1. LC Reset: boundary is 5:30 AM (subtract 5.5 hours = 19800 seconds)
-    local adjusted_lc_time = today_time - 19800
-    local effective_lc = os.date("%Y-%m-%d", adjusted_lc_time)
+    -- DAILY RESET LOGIC (boundary is 5:30 AM IST = 00:00 UTC; subtract 19800 seconds)
+    local adjusted_time = today_time - 19800
+    local effective_date = os.date("%Y-%m-%d", adjusted_time)
     local last_reset_lc = SKIN:GetVariable('LastResetDateLC') or ""
-    
-    -- 2. GFG Reset: boundary is 12:00 AM midnight (no offset needed)
-    local effective_gfg = os.date("%Y-%m-%d", today_time)
-    local last_reset_gfg = SKIN:GetVariable('LastResetDateGFG') or ""
+    local last_reset_cf = SKIN:GetVariable('LastResetDateCF') or ""
     
     local needs_write = false
     
-    if last_reset_lc ~= effective_lc then
+    if last_reset_lc ~= effective_date then
         SKIN:Bang('!WriteKeyValue', 'Variables', 'ShowLC', '0', variablesPath)
-        SKIN:Bang('!WriteKeyValue', 'Variables', 'LastResetDateLC', effective_lc, variablesPath)
+        SKIN:Bang('!WriteKeyValue', 'Variables', 'LastResetDateLC', effective_date, variablesPath)
         needs_write = true
     end
     
-    if last_reset_gfg ~= effective_gfg then
-        SKIN:Bang('!WriteKeyValue', 'Variables', 'ShowGFG', '0', variablesPath)
-        SKIN:Bang('!WriteKeyValue', 'Variables', 'LastResetDateGFG', effective_gfg, variablesPath)
+    if last_reset_cf ~= effective_date then
+        SKIN:Bang('!WriteKeyValue', 'Variables', 'ShowCF', '0', variablesPath)
+        SKIN:Bang('!WriteKeyValue', 'Variables', 'LastResetDateCF', effective_date, variablesPath)
         needs_write = true
     end
     
@@ -141,17 +137,17 @@ function UpdateSkin()
     
     -- Read checkbox states from Rainmeter
     local showLC = tonumber(SKIN:GetVariable('ShowLC')) or 1
-    local showGFG = tonumber(SKIN:GetVariable('ShowGFG')) or 1
+    local showCF = tonumber(SKIN:GetVariable('ShowCF')) or 1
     
     -- Update visual styles of the checkboxes (purely standalone UI)
     local lcColor = (showLC == 1) and SKIN:GetVariable('ColorLC') or SKIN:GetVariable('ColorCellDefault')
-    local gfgColor = (showGFG == 1) and SKIN:GetVariable('ColorGFG') or SKIN:GetVariable('ColorCellDefault')
+    local cfColor = (showCF == 1) and SKIN:GetVariable('ColorCF') or SKIN:GetVariable('ColorCellDefault')
     
     SKIN:Bang('!SetOption', 'MeterLCBox', 'Shape', string.format("Rectangle 0,0,12,12,2 | Fill Color %s | Stroke Color #ColorBorder# | StrokeWidth 1", lcColor))
-    SKIN:Bang('!SetOption', 'MeterGFGBox', 'Shape', string.format("Rectangle 0,0,12,12,2 | Fill Color %s | Stroke Color #ColorBorder# | StrokeWidth 1", gfgColor))
+    SKIN:Bang('!SetOption', 'MeterCFBox', 'Shape', string.format("Rectangle 0,0,12,12,2 | Fill Color %s | Stroke Color #ColorBorder# | StrokeWidth 1", cfColor))
     
     SKIN:Bang('!UpdateMeter', 'MeterLCBox')
-    SKIN:Bang('!UpdateMeter', 'MeterGFGBox')
+    SKIN:Bang('!UpdateMeter', 'MeterCFBox')
 
     local today_date = os.date("*t", today_time)
     
@@ -189,7 +185,39 @@ function UpdateSkin()
             -- Determine state
             local state = "default"
             if #date_contests >= 1 then
-                state = "leetcode"
+                local has_cf = false
+                local has_lc = false
+                for _, contest in ipairs(date_contests) do
+                    if contest.platform == "codeforces" then has_cf = true end
+                    if contest.platform == "leetcode" then has_lc = true end
+                end
+                
+                if has_cf and has_lc then
+                    -- Check if any CF and LC contests overlap in time
+                    local has_clash = false
+                    for i = 1, #date_contests do
+                        for j = i + 1, #date_contests do
+                            local c1 = date_contests[i]
+                            local c2 = date_contests[j]
+                            if c1.platform ~= c2.platform then
+                                local start1 = c1.timestamp
+                                local end1 = c1.timestamp + c1.duration
+                                local start2 = c2.timestamp
+                                local end2 = c2.timestamp + c2.duration
+                                if math.max(start1, start2) < math.min(end1, end2) then
+                                    has_clash = true
+                                    break
+                                end
+                            end
+                        end
+                        if has_clash then break end
+                    end
+                    state = has_clash and "clash" or "both"
+                elseif has_cf then
+                    state = "codeforces"
+                else
+                    state = "leetcode"
+                end
             end
             
             -- Apply cell style
@@ -197,8 +225,17 @@ function UpdateSkin()
             local fillColor = SKIN:GetVariable('ColorCellDefault')
             local textColor = SKIN:GetVariable('ColorTextSecondary')
             
-            if state == "leetcode" then
+            if state == "codeforces" then
+                fillColor = SKIN:GetVariable('ColorCF')
+                textColor = "13,17,23"
+            elseif state == "leetcode" then
                 fillColor = SKIN:GetVariable('ColorLC')
+                textColor = "13,17,23"
+            elseif state == "both" then
+                fillColor = SKIN:GetVariable('ColorBoth')
+                textColor = "13,17,23"
+            elseif state == "clash" then
+                fillColor = SKIN:GetVariable('ColorClash')
                 textColor = "13,17,23"
             end
             
@@ -217,9 +254,28 @@ function UpdateSkin()
             
             local shapeOption = string.format("Rectangle 0,0,#CellSize#,#CellSize#,3 | Fill Color %s | Stroke Color %s | StrokeWidth %.1f", fillColor, strokeColor, strokeWidth)
             
+            -- Build tooltip for contest days
+            local tipTitle = ""
+            local tipText = ""
+            if #date_contests >= 1 then
+                tipTitle = os.date("%A, %d %b", cell_time)
+                local tipLines = {}
+                for _, c_item in ipairs(date_contests) do
+                    local tag = (c_item.platform == "codeforces") and "[CF]" or "[LC]"
+                    local hour = tonumber(os.date("%I", c_item.timestamp))
+                    local min_ampm = os.date("%M %p", c_item.timestamp)
+                    table.insert(tipLines, string.format("%s %s (%d:%s)", tag, c_item.name, hour, min_ampm))
+                end
+                tipText = table.concat(tipLines, "#CRLF#")
+            end
+            
             SKIN:Bang('!SetOption', cellMeterName, 'Shape', shapeOption)
+            SKIN:Bang('!SetOption', cellMeterName, 'ToolTipTitle', tipTitle)
+            SKIN:Bang('!SetOption', cellMeterName, 'ToolTipText', tipText)
             SKIN:Bang('!SetOption', textMeterName, 'FontColor', textColor)
             SKIN:Bang('!SetOption', textMeterName, 'Text', string.format("%d", cell_date.day))
+            SKIN:Bang('!SetOption', textMeterName, 'ToolTipTitle', tipTitle)
+            SKIN:Bang('!SetOption', textMeterName, 'ToolTipText', tipText)
             
             SKIN:Bang('!UpdateMeter', cellMeterName)
             SKIN:Bang('!UpdateMeter', textMeterName)
@@ -290,7 +346,7 @@ function UpdateSkin()
                 SKIN:Bang('!ShowMeter', timeMeter)
                 
                 -- Set platform icon
-                local iconName = "assets/lc.png"
+                local iconName = "assets/" .. (contest.platform == "codeforces" and "cf.png" or "lc.png")
                 SKIN:Bang('!SetOption', iconMeter, 'ImageName', iconName)
                 
                 -- Set text and subtitle
@@ -329,7 +385,7 @@ function get_all_contests_merged(monday_time)
             for _, c in ipairs(data.contests) do
                 local exists = false
                 for _, d in ipairs(dynamic) do
-                    if d.id == c.id or d.start_time == c.start_time then
+                    if d.id == c.id or (d.platform == c.platform and d.start_time == c.start_time) then
                         exists = true
                         break
                     end

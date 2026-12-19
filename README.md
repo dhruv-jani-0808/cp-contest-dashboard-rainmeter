@@ -11,13 +11,12 @@ A lightweight, production-quality, zero-maintenance desktop calendar dashboard f
 - **Contest Time Collision Checking**: Cell colors reflect scheduling:
   - **Blue**: Codeforces contests only.
   - **Orange**: LeetCode contests only.
-  - **Green**: Both platforms on the same day (different times).
-  - **Purple**: Platform schedules overlap (time collision!).
+  - **Yellow**: Both platforms on the same day (different times).
+  - **Red**: Platform schedules overlap (time collision!).
 - **Dynamic Contest List**: Displays detailed contest information occurring within the next 7 days in a clean 12-hour AM/PM format (scrollable up to 4 visible slots).
-- **Daily POTD & Streak Reminders (New in v2.0)**: A checkbox checklist (`LC`, `GFG`, `CF`) inside a dedicated rounded panel card to track whether you completed today's **Problem of the Day** or maintained your streak.
+- **Daily POTD & Streak Reminders (New in v2.0)**: A checkbox checklist (`LC`, `CF`) inside a dedicated rounded panel card to track whether you completed today's **Problem of the Day** or maintained your streak, synced to Ntfy.sh / GitHub Actions cloud alerts (6:00 PM & 8:00 PM IST).
 - **Automated Checkbox Reset Schedules (New in v2.0)**: Checkbox reminders automatically untick once a day:
-  - **GFG Checkbox**: Resets at **12:00 AM (midnight)** local time.
-  - **LC & CF Checkboxes**: Reset at **5:30 AM** local time.
+  - **LC & CF Checkboxes**: Reset at **5:30 AM** local time (00:00 UTC).
 - **Zero Maintenance / No Background Processes**: Fetches only once when Windows starts or when you press the refresh button. The skin remains static, consuming zero background CPU/RAM.
 
 ---

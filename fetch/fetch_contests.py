@@ -19,11 +19,14 @@ def main():
     parser.add_argument("--mock", action="store_true", help="Generate contest.json using mock data instead of calling APIs.")
     args = parser.parse_args()
 
-    # Determine paths (Save to skin root where CPDashboard.lua reads it)
+    # Determine paths (Save to skin root if inside skin folder, else repo rainmeter/ + active skin)
     script_dir = os.path.dirname(os.path.abspath(__file__))
     parent_dir = os.path.dirname(script_dir)
-    output_path = os.path.join(parent_dir, "contest.json")
     dev_rainmeter_path = os.path.normpath(os.path.join(script_dir, "../rainmeter/contest.json"))
+    if os.path.exists(os.path.join(parent_dir, "CPDashboard.ini")):
+        output_path = os.path.join(parent_dir, "contest.json")
+    else:
+        output_path = dev_rainmeter_path
     sample_path = os.path.normpath(os.path.join(script_dir, "../tests/sample_contest.json"))
 
     print("Contest Fetcher Initialized.")
@@ -43,8 +46,9 @@ def main():
             return 1
 
     # Live Mode
-    print("Skipping Codeforces (disabled)...")
-    cf_contests = []
+    print("Fetching Codeforces contests...")
+    cf_contests = codeforces.fetch_upcoming_contests()
+    print(f"Retrieved {len(cf_contests)} upcoming Codeforces contests.")
 
     print("Fetching LeetCode contests...")
     lc_contests = leetcode.fetch_upcoming_contests()
@@ -67,6 +71,20 @@ def main():
         print(f"Successfully updated contest database at {output_path}")
         if os.path.exists(os.path.dirname(dev_rainmeter_path)) and os.path.abspath(output_path) != os.path.abspath(dev_rainmeter_path):
             utils.save_json(output_data, dev_rainmeter_path)
+        # Also sync to active Rainmeter skin folder if run from repo (e.g. startup script)
+        appdata = os.environ.get('APPDATA', '')
+        rm_ini = os.path.join(appdata, 'Rainmeter', 'Rainmeter.ini')
+        if os.path.exists(rm_ini):
+            try:
+                with open(rm_ini, 'r', encoding='utf-8', errors='ignore') as f:
+                    for line in f:
+                        if line.strip().startswith('SkinPath='):
+                            active_contest = os.path.join(line.strip().split('=', 1)[1].strip(), 'CPDashboard', 'contest.json')
+                            if os.path.exists(os.path.dirname(active_contest)) and os.path.abspath(output_path) != os.path.abspath(active_contest):
+                                utils.save_json(output_data, active_contest)
+                            break
+            except Exception:
+                pass
         return 0
     else:
         print("Failed to save contest data.")
